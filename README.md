@@ -8,95 +8,68 @@ PFML3形式の翻訳プロンプトを生成し、[LLM Auto Translator](https://
 
 HTML・CSS・JavaScriptのみで構成されており、外部ライブラリやビルド環境は必要ありません。
 
+## 公開ページ
+
+**https://pentad0.github.io/PFML3-Prompt-Editor/**
+
+ブラウザーからそのまま利用できます。
+
 ## 主な機能
 
-- **PFML3プロンプト生成**  
-  翻訳設定や入力内容に応じて、PFML3形式のプロンプトを自動生成します。
-
-- **Context（文脈情報）**  
-  作品の世界観、登場人物の関係、場面の状況、単語の意味など、翻訳に必要な背景情報を指定できます。
-
-- **Glossary（用語集）**  
-  原文と訳語の対応を指定し、用語の翻訳を統一できます。
-
-- **言語選択**  
-  翻訳元言語と翻訳先言語を選択できます。翻訳元言語は自動判定にも対応しています。
-
-- **文体指定**  
-  日本語への翻訳時に、文体（plain / polite）を指定できます。
-
-- **トークン数の推定**  
-  プロンプトの推定トークン数を表示し、出力用トークン数を自動調整します。
-
-- **リクエスト・レスポンスの確認**  
-  APIに送信するJSONと、APIから受信したレスポンスJSONを確認できます。
+- PFML3プロンプト生成
+- Context（文脈情報）
+- Glossary（用語集）
+- 言語選択、自動判定
+- 日本語文体（plain / polite）
+- トークン数推定
+- Request / Response JSON表示
 
 ## 対象環境
-
-本ツールは、以下の環境での利用を想定しています。
 
 | 項目 | 対象 |
 |---|---|
 | プロンプト形式 | PFML3 |
 | 翻訳モデル | PLaMo 3 Translateシリーズなど、PFML3形式に対応したモデル |
-| 翻訳サーバー | [LLM Auto Translator](https://gitlab.com/translate1674315/llm-auto-translator) に含まれる翻訳サーバー |
+| 翻訳サーバー | LLM Auto Translatorに含まれる翻訳サーバー |
 | API | OpenAI互換 Completions API |
-
-デフォルトのAPIエンドポイントは以下のとおりです。
-
-```text
-http://127.0.0.1:8190/v1/completions
-```
-
-デフォルトのモデル名は `plamo-3-translate` です。
-
-使用するモデルや翻訳サーバーの設定に応じて、API URLやモデル名を変更できます。
 
 ## 動作に必要なもの
 
 - Webブラウザー
-- [LLM Auto Translator](https://gitlab.com/translate1674315/llm-auto-translator)
+- LLM Auto Translator
 - 翻訳サーバーで利用可能な翻訳モデル
 
 ## 使い方
 
-### 1. ダウンロード
+### 1. エディターを開く
 
-以下のコマンドでリポジトリをクローンします。
+次のいずれかの方法で利用できます。
 
-```bash
-git clone https://github.com/pentad0/PFML3-Prompt-Editor.git
-```
+**ブラウザーで利用する場合**
 
-または、GitHubからZIP形式でダウンロードしてください。
+[PFML3 Prompt Editor](https://pentad0.github.io/PFML3-Prompt-Editor/) を開きます。
 
-### 2. 翻訳サーバーの準備
+**index.htmlをダウンロードして利用する場合**
 
-[LLM Auto Translator](https://gitlab.com/translate1674315/llm-auto-translator) をセットアップし、翻訳サーバーを起動してください。
+[リポジトリのindex.html](https://github.com/pentad0/PFML3-Prompt-Editor/blob/main/index.html) を開き、Raw表示からファイルを保存します。
 
-使用する翻訳モデルをサーバー側で設定します。
+ダウンロードした `index.html` をブラウザーで開けば利用できます。
 
-### 3. エディターの起動
+### 2. 翻訳サーバーを起動する
 
-`index.html` をWebブラウザーで開いてください。
+[LLM Auto Translator](https://gitlab.com/translate1674315/llm-auto-translator) をセットアップし、翻訳モデルを利用できる状態にします。
 
-デフォルトでは、以下のAPIエンドポイントに接続します。
+### 3. 翻訳する
 
-```text
-http://127.0.0.1:8190/v1/completions
-```
+エディターに翻訳対象の文章を入力し、必要に応じてContextやGlossaryを設定してSendボタンを押します。
 
-必要に応じて、エディター上でAPI URLやモデル名を変更してください。
+## 各入力欄
 
-## 各入力欄について
+### Context
 
-### Context（文脈情報）
+翻訳対象の文章に関する背景情報や文脈を指定します。
 
-翻訳対象の背景情報を入力します。
-
-作品の世界観、登場人物の関係性、場面の状況、特定の単語が通常とは異なる意味で使われていることなどを記述できます。
-
-入力例：
+例：
 
 ```text
 This is a fantasy RPG game set in a medieval world.
@@ -107,11 +80,11 @@ The word "bank" refers to the side of a river, not a financial institution.
 王族や貴族に対しては、相手との関係に応じた敬語を使ってください。
 ```
 
-### Glossary（用語集）
+### Glossary
 
 翻訳時に使用する用語と訳語を指定します。
 
-1行につき1つの用語を、以下の形式で入力してください。
+1行につき1組の用語を記述します。
 
 ```text
 apple=りんご
@@ -121,18 +94,18 @@ Kingdom of Light=光の王国
 
 ### Input / Output
 
-Input欄に翻訳したい文章を入力し、Sendボタンを押すと翻訳が実行されます。
-
-翻訳結果はOutput欄に表示されます。
+Inputに翻訳元の文章を入力し、Outputに翻訳結果を表示します。
 
 ## デフォルト設定
 
-| 設定項目 | 初期値 |
+| 項目 | 初期値 |
 |---|---|
 | API URL | `http://127.0.0.1:8190/v1/completions` |
 | Model | `plamo-3-translate` |
 | Temperature | `0` |
 | Context Length | `2048 tokens` |
+
+API URLとモデル名は変更できます。
 
 ## 関連ドキュメント
 
@@ -142,14 +115,15 @@ Input欄に翻訳したい文章を入力し、Sendボタンを押すと翻訳�
 
 ## 注意事項
 
-- 本ツールには翻訳モデルやAPIサーバーは含まれていません。別途、翻訳サーバーをインストールして起動する必要があります。
-- 本ツールはPFML3形式のプロンプトを生成します。使用するモデルがPFML3形式に対応していることを確認してください。
-- APIエンドポイントはローカル環境への接続を初期設定としています。
-- ブラウザーからAPIに接続するため、サーバー側でCORSの設定が必要になる場合があります。
-- トークン数は文字数に基づく推定値であり、モデルのTokenizerによる正確な計測値ではありません。
-- Contextは翻訳時の背景情報を補足するためのものであり、特定の翻訳結果を保証するものではありません。
-- 特定の用語に指定した訳語を使用したい場合は、Glossaryを利用してください。
+- このエディターには翻訳モデルや翻訳サーバーは含まれていません。
+- 使用する翻訳モデルがPFML3形式のプロンプトに対応している必要があります。
+- デフォルトのAPI URLはローカル環境を想定しています。
+- ブラウザーからローカルAPIに接続する際、CORSなどの設定が必要になる場合があります。
+- GitHub Pagesから利用する場合、HTTPSページからローカルHTTP APIへの接続にブラウザー側の制限がかかる場合があります。
+- トークン数は文字数に基づく概算であり、実際のトークナイザーによる計測値とは異なります。
+- Contextは翻訳の背景情報を補助するものであり、必ずしも指定した内容が翻訳結果に反映されるとは限りません。
+- Glossaryは固定したい用語の訳語を指定するために使用します。
 
 ## リポジトリ
 
-[https://github.com/pentad0/PFML3-Prompt-Editor](https://github.com/pentad0/PFML3-Prompt-Editor)
+https://github.com/pentad0/PFML3-Prompt-Editor
