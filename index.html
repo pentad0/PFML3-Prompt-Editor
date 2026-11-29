@@ -1,0 +1,614 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PFML3 Prompt Editor</title>
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #15171c;
+    --panel: #20232b;
+    --input: #171a21;
+    --border: #383d49;
+    --text: #e6e8ef;
+    --muted: #9ba3b4;
+    --accent: #648cff;
+    --accent-hover: #7b9cff;
+    --success: #5dd69a;
+    --error: #ff7373;
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+}
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+h1 {
+    margin: 0 0 24px;
+    font-size: 26px;
+    font-weight: 700;
+}
+h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+}
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 18px;
+    margin-bottom: 16px;
+}
+.settings-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+}
+.field {
+    margin-bottom: 16px;
+}
+.field:last-child {
+    margin-bottom: 0;
+}
+label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-weight: 600;
+}
+input, select, textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--input);
+    color: var(--text);
+    font: inherit;
+    outline: none;
+}
+input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+}
+textarea {
+    resize: vertical;
+    line-height: 1.55;
+    font-family: Consolas, "Courier New", monospace;
+}
+textarea.medium {
+    min-height: 110px;
+}
+textarea.large {
+    height: 300px;
+    min-height: 180px;
+}
+textarea.readonly {
+    background: #12151a;
+    color: #b9c8e8;
+}
+.language-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+}
+.input-output-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+.button-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+button {
+    padding: 12px 28px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent);
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+button:hover {
+    background: var(--accent-hover);
+}
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+.status {
+    color: var(--muted);
+    font-weight: 600;
+}
+.status.success {
+    color: var(--success);
+}
+.status.error {
+    color: var(--error);
+}
+.token-info {
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--success);
+    font-family: Consolas, monospace;
+    overflow-wrap: anywhere;
+}
+.hint {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 12px;
+}
+@media (max-width: 700px) {
+    body {
+        padding: 12px;
+    }
+    .settings-grid,
+    .language-grid,
+    .input-output-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>PFML3 Prompt Editor</h1>
+
+    <section class="panel">
+        <div class="settings-grid">
+            <div class="field">
+                <label for="serverUrl">Server URL</label>
+                <input
+                    id="serverUrl"
+                    type="text"
+                    value="http://127.0.0.1:8190/v1/completions"
+                >
+            </div>
+            <div class="field">
+                <label for="model">Model</label>
+                <input
+                    id="model"
+                    type="text"
+                    value="plamo-3-translate"
+                >
+            </div>
+        </div>
+
+        <div class="language-grid">
+            <div class="field">
+                <label for="sourceLang">source_lang</label>
+                <select id="sourceLang"></select>
+            </div>
+            <div class="field">
+                <label for="targetLang">target_lang</label>
+                <select id="targetLang"></select>
+            </div>
+            <div class="field">
+                <label for="form">form</label>
+                <select id="form">
+                    <option value="none">none</option>
+                    <option value="plain">plain</option>
+                    <option value="polite">polite</option>
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <!-- context / glossary -->
+    <section class="panel">
+        <div class="input-output-grid">
+            <div class="field">
+                <label for="context">context</label>
+                <textarea
+                    id="context"
+                    class="large"
+                    placeholder="Example:
+This is a fantasy RPG game set in a medieval world.
+The story takes place in a kingdom where magic and monsters exist.
+Translate names of people and places consistently.
+The word "knight" refers to a warrior who serves a lord or kingdom.
+
+キャラクター同士の関係性や立場を考慮して翻訳してください。
+王族や貴族に対しては、相手との関係に応じた敬語を使ってください。
+魔法やモンスターなど、ファンタジー世界特有の用語は世界観に合った表現にしてください。"
+></textarea>
+            </div>
+
+            <div class="field">
+                <label for="glossary">glossary</label>
+                <textarea
+                    id="glossary"
+                    class="large"
+                    placeholder="Example:
+dashboard=管理画面
+project=プロジェクト
+settings=設定
+account=アカウント"
+                ></textarea>
+            </div>
+        </div>
+    </section>
+
+    <!-- input / output -->
+    <section class="panel">
+        <div class="field">
+            <label for="input">input</label>
+            <textarea
+                id="input"
+                class="large"
+                placeholder="Enter text to translate..."
+            ></textarea>
+        </div>
+
+        <div class="field">
+            <label for="output">output</label>
+            <textarea
+                id="output"
+                class="large"
+                placeholder="Translation result..."
+            ></textarea>
+        </div>
+
+        <div class="button-row">
+            <button id="sendButton">Send PFML3</button>
+            <span id="status" class="status">Ready</span>
+        </div>
+    </section>
+
+    <!-- PFML3 Prompt -->
+    <section class="panel">
+        <h2>PFML3 Prompt</h2>
+        <textarea
+            id="prompt"
+            class="large readonly"
+            readonly
+        ></textarea>
+
+        <div class="field" style="margin-top:16px;">
+            <label>Token Info</label>
+            <div id="tokenInfo" class="token-info">
+                estimated=0 max_tokens=1024
+            </div>
+            <div class="hint">
+                n_ctx = 2048 / Estimated tokens = Math.ceil(prompt.length * 0.8)
+            </div>
+        </div>
+    </section>
+
+    <!-- Request JSON -->
+    <section class="panel">
+        <h2>Request JSON</h2>
+        <textarea
+            id="requestJson"
+            class="medium readonly"
+            readonly
+        ></textarea>
+    </section>
+
+    <!-- Response JSON -->
+    <section class="panel">
+        <h2>Response JSON</h2>
+        <textarea
+            id="responseJson"
+            class="medium readonly"
+            readonly
+        ></textarea>
+    </section>
+
+</div>
+
+<script>
+"use strict";
+
+const languages = [
+    "ar", "az", "be", "bg", "bn", "ca", "ceb",
+    "de", "en", "es", "et", "eu", "fa", "fr",
+    "gu", "he", "hi", "hr", "hu", "hy", "id",
+    "it", "ja", "jv", "ka", "kk", "km", "ko",
+    "lt", "lv", "ml", "mr", "ms", "my", "ne",
+    "nl", "pa", "pl", "ru", "si", "sk", "sl",
+    "sr", "sw", "ta", "te", "th", "tl", "ur",
+    "uz", "vi", "zh"
+];
+
+const elements = {
+    serverUrl: document.getElementById("serverUrl"),
+    model: document.getElementById("model"),
+    sourceLang: document.getElementById("sourceLang"),
+    targetLang: document.getElementById("targetLang"),
+    form: document.getElementById("form"),
+    context: document.getElementById("context"),
+    glossary: document.getElementById("glossary"),
+    input: document.getElementById("input"),
+    output: document.getElementById("output"),
+    prompt: document.getElementById("prompt"),
+    tokenInfo: document.getElementById("tokenInfo"),
+    requestJson: document.getElementById("requestJson"),
+    responseJson: document.getElementById("responseJson"),
+    sendButton: document.getElementById("sendButton"),
+    status: document.getElementById("status")
+};
+
+const N_CTX = 2048;
+
+function initializeLanguages() {
+    elements.sourceLang.innerHTML = "";
+    elements.targetLang.innerHTML = "";
+
+    const autoOption = document.createElement("option");
+    autoOption.value = "auto";
+    autoOption.textContent = "auto";
+    elements.sourceLang.appendChild(autoOption);
+
+    languages.forEach(function (language) {
+        const sourceOption = document.createElement("option");
+        sourceOption.value = language;
+        sourceOption.textContent = language;
+        elements.sourceLang.appendChild(sourceOption);
+
+        const targetOption = document.createElement("option");
+        targetOption.value = language;
+        targetOption.textContent = language;
+        elements.targetLang.appendChild(targetOption);
+    });
+
+    elements.sourceLang.value = "auto";
+    elements.targetLang.value = "ja";
+}
+
+function getMaxTokens(estimatedTokens) {
+    const calculated = N_CTX - estimatedTokens - 128;
+    return Math.max(64, Math.min(1024, calculated));
+}
+
+function parseGlossary(text) {
+    const lines = text.split(/\r?\n/);
+    const entries = [];
+
+    lines.forEach(function (line) {
+        const trimmed = line.trim();
+
+        if (!trimmed) return;
+
+        const separator = trimmed.indexOf("=");
+
+        if (separator === -1) return;
+
+        const source = trimmed.slice(0, separator).trim();
+        const target = trimmed.slice(separator + 1).trim();
+
+        if (!source || !target) return;
+
+        entries.push({
+            source: source,
+            target: target
+        });
+    });
+
+    return entries;
+}
+
+function generatePFML3() {
+    const parts = [];
+
+    parts.push("<|plamo:tag|>dataset");
+    parts.push("<|plamo:msg|>translation");
+
+    const context = elements.context.value.trim();
+
+    if (context !== "") {
+        parts.push("<|plamo:tag|>context");
+        parts.push("<|plamo:msg|>" + context);
+    }
+
+    const glossaryText = elements.glossary.value;
+
+    if (glossaryText.trim() !== "") {
+        parts.push("<|plamo:tag|>glossary");
+
+        const glossaryEntries = parseGlossary(glossaryText);
+
+        glossaryEntries.forEach(function (entry) {
+            parts.push("<|plamo:index|>" + entry.source);
+            parts.push("<|plamo:item|>" + entry.target);
+        });
+    }
+
+    parts.push("<|plamo:tag|>input");
+
+    const sourceLang = elements.sourceLang.value;
+
+    if (sourceLang !== "") {
+        parts.push("<|plamo:key|>lang");
+        parts.push("<|plamo:val|>" + sourceLang);
+    }
+
+    parts.push("<|plamo:msg|>" + elements.input.value);
+
+    parts.push("<|plamo:tag|>output");
+    parts.push("<|plamo:key|>lang");
+    parts.push("<|plamo:val|>" + elements.targetLang.value);
+
+    const form = elements.form.value;
+
+    if (elements.targetLang.value === "ja" && form !== "") {
+        parts.push("<|plamo:key|>form");
+        parts.push("<|plamo:val|>" + form);
+    }
+
+    parts.push("<|plamo:msg|>");
+
+    return parts.join("\n");
+}
+
+function updatePrompt() {
+    const prompt = generatePFML3();
+
+    elements.prompt.value = prompt;
+
+    const estimatedTokens = Math.ceil(prompt.length * 0.8);
+    const maxTokens = getMaxTokens(estimatedTokens);
+
+    elements.tokenInfo.textContent =
+        "estimated=" + estimatedTokens +
+        " max_tokens=" + maxTokens;
+}
+
+function createRequest() {
+    const prompt = generatePFML3();
+    const estimatedTokens = Math.ceil(prompt.length * 0.8);
+    const maxTokens = getMaxTokens(estimatedTokens);
+
+    return {
+        model: elements.model.value.trim(),
+        prompt: prompt,
+        temperature: 0,
+        max_tokens: maxTokens,
+        stop: [
+            "<|plamo:tag|>",
+            "<|plamo:bos|>"
+        ]
+    };
+}
+
+function setStatus(message, type) {
+    elements.status.textContent = message;
+    elements.status.className = "status";
+
+    if (type) {
+        elements.status.classList.add(type);
+    }
+}
+
+async function sendPFML3() {
+    const url = elements.serverUrl.value.trim();
+
+    if (!url) {
+        setStatus("Error: Server URL is empty", "error");
+        return;
+    }
+
+    if (!elements.input.value.trim()) {
+        setStatus("Error: Input is empty", "error");
+        return;
+    }
+
+    const requestData = createRequest();
+
+    elements.requestJson.value = JSON.stringify(
+        requestData,
+        null,
+        2
+    );
+
+    elements.responseJson.value = "";
+    elements.sendButton.disabled = true;
+
+    setStatus("Sending...");
+
+    try {
+        const response = await fetch(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(requestData)
+        });
+
+        const responseText = await response.text();
+
+        let responseData;
+
+        try {
+            responseData = JSON.parse(responseText);
+        } catch (parseError) {
+            elements.responseJson.value = responseText;
+            throw new Error("Invalid JSON response: " + parseError.message);
+        }
+
+        elements.responseJson.value = JSON.stringify(
+            responseData,
+            null,
+            2
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                "HTTP " + response.status + " " + response.statusText
+            );
+        }
+
+        if (
+            !responseData.choices ||
+            !responseData.choices[0] ||
+            typeof responseData.choices[0].text !== "string"
+        ) {
+            throw new Error("Invalid response: choices[0].text not found");
+        }
+
+        elements.output.value = responseData.choices[0].text;
+
+        if (responseData.usage) {
+            const usage = responseData.usage;
+
+            elements.tokenInfo.textContent =
+                "prompt=" + (usage.prompt_tokens ?? 0) +
+                " completion=" + (usage.completion_tokens ?? 0) +
+                " total=" + (usage.total_tokens ?? 0);
+        }
+
+        setStatus(
+            "HTTP " + response.status + " " + response.statusText,
+            "success"
+        );
+
+    } catch (error) {
+        setStatus("Error: " + error.message, "error");
+    } finally {
+        elements.sendButton.disabled = false;
+    }
+}
+
+function initialize() {
+    initializeLanguages();
+
+    const editableElements = [
+        elements.sourceLang,
+        elements.targetLang,
+        elements.form,
+        elements.context,
+        elements.glossary,
+        elements.input
+    ];
+
+    editableElements.forEach(function (element) {
+        element.addEventListener("input", updatePrompt);
+        element.addEventListener("change", updatePrompt);
+    });
+
+    elements.sendButton.addEventListener("click", sendPFML3);
+
+    updatePrompt();
+}
+
+initialize();
+</script>
+</body>
+</html>
