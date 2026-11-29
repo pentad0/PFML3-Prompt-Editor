@@ -96,6 +96,22 @@ Kingdom of Light=光の王国
 
 Inputに翻訳元の文章を入力し、Outputに翻訳結果を表示します。
 
+### Context Length
+
+入力プロンプトと生成する訳文に使用できるトークン数の上限を指定します。
+
+初期値は `2048` tokens です。この値は、[LLM Auto Translator](https://gitlab.com/translate1674315/llm-auto-translator) の翻訳サーバー側の制限に合わせたものです。エディター上で値を変更しても、翻訳サーバー自体の制限は変更されません。サーバーや実行環境の上限を超える値を指定しても、その上限が引き上げられるわけではありません。
+
+一方、PLaMo 3 Translateの学習時の最大長は、入力と出力を合わせて `32,768` tokens です。これはモデル側の最大長であり、実際に利用できる長さは翻訳サーバーや実行環境の制限にも従います。
+
+### Max Tokens
+
+生成する訳文の最大トークン数を指定します。
+
+`Auto` が有効な場合、Context Lengthから推定入力トークン数と予約分を差し引いた値を自動設定します。`Auto` を無効にすると、Max Tokensを手動で指定できます。ただし、入力と出力の合計がContext Lengthを超えないよう、リクエスト時には利用可能な範囲に制限されます。
+
+トークン数は文字数に基づく概算のため、実際のトークナイザーによる計測値とは異なる場合があります。
+
 ## デフォルト設定
 
 | 項目 | 初期値 |
@@ -103,14 +119,15 @@ Inputに翻訳元の文章を入力し、Outputに翻訳結果を表示します
 | API URL | `http://127.0.0.1:8190/v1/completions` |
 | Model | `plamo-3-translate` |
 | Temperature | `0` |
-| Context Length | `2048 tokens` |
+| Context Length | `2048 tokens`（LLM Auto Translatorの翻訳サーバー側の制限に合わせた初期値） |
+| Max Tokens | Auto（Context Lengthと推定入力トークン数から自動計算） |
 
 API URLとモデル名は変更できます。
 
 ## 関連ドキュメント
 
 - [仕様書](docs/specification.md)
-- [PLaMo 3 Translate 公式ドキュメント（PFML3プロンプト形式）](https://huggingface.co/pfnet/plamo-3-translate-0.8b/blob/main/README_ja.md#pfml3%E3%83%97%E3%83%AD%E3%83%B3%E3%83%97%E3%83%88%E5%BD%A2%E5%BC%8F)
+- [PLaMo 3 Translate 公式ドキュメント](https://huggingface.co/pfnet/plamo-3-translate-0.8b/blob/main/README_ja.md)
 - [LLM Auto Translator](https://gitlab.com/translate1674315/llm-auto-translator)
 
 ## 注意事項
@@ -120,6 +137,7 @@ API URLとモデル名は変更できます。
 - デフォルトのAPI URLはローカル環境を想定しています。
 - ブラウザーからローカルAPIに接続する際、CORSなどの設定が必要になる場合があります。
 - GitHub Pagesから利用する場合、HTTPSページからローカルHTTP APIへの接続にブラウザー側の制限がかかる場合があります。
+- PLaMo 3 Translateの学習時の最大長は、入力と出力を合わせて32,768トークンです。会話履歴を使用する場合は履歴も入力トークン数に含まれます。入力全体・履歴・生成する訳文の合計が32,768トークンおよび実行環境の上限に収まるようにしてください。履歴が長くなった場合は、古い原文・訳文のペアから順に外し、直近の履歴を残すことが推奨されています。
 - トークン数は文字数に基づく概算であり、実際のトークナイザーによる計測値とは異なります。
 - Contextは翻訳の背景情報を補助するものであり、必ずしも指定した内容が翻訳結果に反映されるとは限りません。
 - Glossaryは固定したい用語の訳語を指定するために使用します。

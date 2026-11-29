@@ -153,18 +153,45 @@ button:disabled {
     color: var(--muted);
     font-size: 12px;
 }
+.token-settings {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 16px;
+    align-items: start;
+}
+.token-settings .field {
+    margin: 0;
+}
+.token-auto-field {
+    padding-top: 27px;
+}
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin: 0;
+}
+.checkbox-label input {
+    width: auto;
+    margin: 0;
+}
 @media (max-width: 700px) {
     body {
         padding: 12px;
     }
     .settings-grid,
     .language-grid,
-    .input-output-grid {
+    .input-output-grid,
+    .token-settings {
         grid-template-columns: 1fr;
+    }
+    .token-auto-field {
+        padding-top: 0;
     }
 }
 </style>
-</head>
+<script type="text/javascript" nonce="a054889633984606a8c0a0c96ad" src="//injections.adguard.org?ts=1795944151604&amp;type=content-script&amp;dmn=chatgpt.com&amp;url=https%3A%2F%2Fchatgpt.com%2Fbackend-api%2Festuary%2Fcontent%3Fid%3Dfile_00000000e33c82069417cb39500e7137%26fn%3Dindex_updated%25281%2529.html%26cd%3Dattachment%26ts%3D498873%26p%3Dfs%26cid%3D1%26sig%3D2cbbf76a061fca50ac4ed4eb97899521b3c8293e4cf7f8119a2e08d8b9262ee9%26v%3D0&amp;app=chrome.exe&amp;css=2&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1&amp;stealth=1&amp;st-dnt"></script><script type="text/javascript" nonce="a054889633984606a8c0a0c96ad" src="//injections.adguard.org?ts=1795944151604&amp;name=AdGuard%20Extra&amp;name=AdGuard%20Popup%20Blocker&amp;type=user-script"></script></head>
 
 <body>
 <div class="container">
@@ -208,6 +235,47 @@ button:disabled {
                     <option value="polite">polite</option>
                 </select>
             </div>
+        </div>
+
+        <div class="token-settings">
+            <div class="field">
+                <label for="contextLength">Context Length</label>
+                <input
+                    id="contextLength"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value="2048"
+                >
+                <div class="hint">
+                    PLaMo 3 Translate supports up to 32768 tokens in total (input + output). The actual limit may be lower due to server and runtime constraints.
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="maxTokens">Max Tokens</label>
+                <input
+                    id="maxTokens"
+                    type="number"
+                    min="1"
+                    step="1"
+                    value="1"
+                >
+            </div>
+
+            <div class="token-auto-field">
+                <label class="checkbox-label" for="autoMaxTokens">
+                    <input
+                        id="autoMaxTokens"
+                        type="checkbox"
+                        checked
+                    >
+                    Auto
+                </label>
+            </div>
+        </div>
+        <div class="hint">
+            Context Length is used for token budget calculation only.
         </div>
     </section>
 
@@ -284,10 +352,10 @@ account=アカウント"
         <div class="field" style="margin-top:16px;">
             <label>Token Info</label>
             <div id="tokenInfo" class="token-info">
-                estimated=0 max_tokens=1024
+                estimated=0 available=0 max_tokens=1
             </div>
             <div class="hint">
-                n_ctx = 2048 / Estimated tokens = Math.ceil(prompt.length * 0.8)
+                Estimated tokens = Math.ceil(prompt.length * 0.8) / Reserved margin = 128
             </div>
         </div>
     </section>
@@ -339,6 +407,9 @@ const elements = {
     input: document.getElementById("input"),
     output: document.getElementById("output"),
     prompt: document.getElementById("prompt"),
+    contextLength: document.getElementById("contextLength"),
+    maxTokens: document.getElementById("maxTokens"),
+    autoMaxTokens: document.getElementById("autoMaxTokens"),
     tokenInfo: document.getElementById("tokenInfo"),
     requestJson: document.getElementById("requestJson"),
     responseJson: document.getElementById("responseJson"),
@@ -346,7 +417,39 @@ const elements = {
     status: document.getElementById("status")
 };
 
-const N_CTX = 2048;
+function getContextLength() {
+    const value = Number.parseInt(elements.contextLength.value, 10);
+
+    if (!Number.isFinite(value) || value < 1) {
+        return 0;
+    }
+
+    return value;
+}
+
+function getAvailableTokens(estimatedTokens) {
+    return getContextLength() - estimatedTokens - 128;
+}
+
+function getMaxTokens(estimatedTokens) {
+    const available = getAvailableTokens(estimatedTokens);
+
+    if (available < 1) {
+        return 0;
+    }
+
+    if (elements.autoMaxTokens.checked) {
+        return available;
+    }
+
+    const requested = Number.parseInt(elements.maxTokens.value, 10);
+
+    if (!Number.isFinite(requested) || requested < 1) {
+        return 0;
+    }
+
+    return Math.min(requested, available);
+}
 
 function initializeLanguages() {
     elements.sourceLang.innerHTML = "";
@@ -371,11 +474,6 @@ function initializeLanguages() {
 
     elements.sourceLang.value = "auto";
     elements.targetLang.value = "ja";
-}
-
-function getMaxTokens(estimatedTokens) {
-    const calculated = N_CTX - estimatedTokens - 128;
-    return Math.max(64, Math.min(1024, calculated));
 }
 
 function parseGlossary(text) {
@@ -464,10 +562,17 @@ function updatePrompt() {
     elements.prompt.value = prompt;
 
     const estimatedTokens = Math.ceil(prompt.length * 0.8);
+    const availableTokens = getAvailableTokens(estimatedTokens);
+
+    if (elements.autoMaxTokens.checked) {
+        elements.maxTokens.value = Math.max(0, availableTokens);
+    }
+
     const maxTokens = getMaxTokens(estimatedTokens);
 
     elements.tokenInfo.textContent =
         "estimated=" + estimatedTokens +
+        " available=" + Math.max(0, availableTokens) +
         " max_tokens=" + maxTokens;
 }
 
@@ -511,6 +616,11 @@ async function sendPFML3() {
     }
 
     const requestData = createRequest();
+
+    if (requestData.max_tokens < 1) {
+        setStatus("Error: Prompt exceeds the available context length", "error");
+        return;
+    }
 
     elements.requestJson.value = JSON.stringify(
         requestData,
@@ -595,12 +705,21 @@ function initialize() {
         elements.form,
         elements.context,
         elements.glossary,
-        elements.input
+        elements.input,
+        elements.contextLength,
+        elements.maxTokens
     ];
 
     editableElements.forEach(function (element) {
         element.addEventListener("input", updatePrompt);
         element.addEventListener("change", updatePrompt);
+    });
+
+    elements.maxTokens.disabled = elements.autoMaxTokens.checked;
+
+    elements.autoMaxTokens.addEventListener("change", function () {
+        elements.maxTokens.disabled = elements.autoMaxTokens.checked;
+        updatePrompt();
     });
 
     elements.sendButton.addEventListener("click", sendPFML3);
