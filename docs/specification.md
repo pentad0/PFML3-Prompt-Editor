@@ -14,7 +14,8 @@ PFML3 Prompt Editor は、PLaMo 3 Translate 系モデルを llama.cpp の OpenAI
 - HTML、CSS、JavaScript のみで実装する。
 - 外部ライブラリやビルド工程を必要としない。
 - ブラウザーから翻訳 API に直接 HTTP リクエストを送信する。
-- API の接続先やモデル名などは画面から変更できる。
+- API の接続先、API キー、モデル名などは画面から変更できる。
+- 画面の項目名は英語で表記する。
 - 生成した PFML3 プロンプト、リクエスト JSON、レスポンス JSON を画面上で確認できる。
 
 ## 3. 動作環境
@@ -28,10 +29,15 @@ PFML3 Prompt Editor は、PLaMo 3 Translate 系モデルを llama.cpp の OpenAI
 | 項目 | 初期値 |
 |---|---|
 | API URL | `http://127.0.0.1:8190/v1/completions` |
+| API Key | 空（未入力） |
 | Model | `plamo-3-translate` |
 | Temperature | `0` |
 | Context Length | `2048 tokens` |
 | Max Tokens | Auto（入力プロンプトに応じて自動計算） |
+
+PLaMo 3 Translate には API キーは不要である。標準の利用先である
+LLM Auto Translator の翻訳サーバーでも API キーは不要である。
+API Key 欄は、不要であることを示すために初期値を空にして表示する。
 
 Context Length の初期値 `2048` は、標準の利用先である
 [LLM Auto Translator](https://gitlab.com/translate1674315/llm-auto-translator)
@@ -48,10 +54,23 @@ PLaMo 3 Translate の最大長は、入力と出力の合計で `32,768 tokens` 
 
 ### 4.1 接続設定
 
-| 項目 | 内容 |
+画面上の項目名は英語とする。
+
+| 画面上の項目名 | 内容 |
 |---|---|
-| API URL | リクエスト送信先 URL |
+| Server URL | リクエスト送信先 URL |
+| API Key | 任意の API キー。初期値は空 |
 | Model | API に指定するモデル名 |
+
+API Key は Server URL の右隣に配置する。Model はその右に配置する。
+
+API Key の初期値は空である。入力欄は空のまま表示し、その凡例として入力欄の下に次の英語を表示する。
+
+```text
+PLaMo 3 Translate does not require an API key.
+```
+
+PLaMo 3 Translate には API キーは不要である。この欄は、想定しているサーバーでは API キーが不要であることを示すために、空のまま表示する。別の OpenAI 互換サーバーで API キーが必要な場合にだけ入力する。
 
 ### 4.2 翻訳設定
 
@@ -298,6 +317,18 @@ Context Length を変更しても、翻訳サーバーや実行環境の制限�
 - Content-Type：`application/json`
 - URL：画面で指定された API URL
 
+API Key が空、または空白のみの場合は、API キーをリクエストに含めない。
+
+API Key に値が入力された状態で Send した場合は、OpenAI 互換 API で一般的な方法として、次の HTTP ヘッダーを付けて送信する。
+
+```http
+Authorization: Bearer {API Key}
+```
+
+`{API Key}` は入力値の前後の空白を除いた文字列である。API キーはリクエスト JSON の本文には含めない。Request JSON 欄に表示する内容も、これまでどおり本文の JSON のみとする。
+
+PLaMo 3 Translate には API キーは不要である。API Key を空のまま Send した場合、`Authorization` ヘッダーは付与しない。
+
 ### 7.2 リクエスト JSON
 
 ```json
@@ -315,6 +346,7 @@ Context Length を変更しても、翻訳サーバーや実行環境の制限�
 
 `model`、`prompt`、`max_tokens` は画面の設定および生成結果から設定する。
 `temperature` は `0` とする。
+API キーが入力されていても、リクエスト JSON には API キーのフィールドを追加しない。認証が必要なサーバーへは `Authorization` ヘッダーで送る。
 
 ### 7.3 レスポンス処理
 
@@ -340,6 +372,8 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 - Auto が無効な場合は Max Tokens を手動入力可能にする。
 - Input などの変更時に PFML3 Prompt とトークン推定値を更新する。
 - Send ボタン押下時に最新の設定からプロンプトと Request JSON を生成する。
+- API Key が空の場合、Send 時に API キーをリクエストへ含めない。
+- API Key が入力されている場合、Send 時に `Authorization: Bearer {API Key}` ヘッダーを付けて送信する。
 - 利用可能トークン数が不足する場合は API リクエストを送信しない。
 - API リクエスト中は送信中であることが分かるように Status を更新する。
 - 正常終了時は Response JSON、Output、Token Info を更新する。
@@ -347,6 +381,7 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 
 ## 9. レイアウト
 
+- Server URL、API Key、Model は横並びで配置する。API Key は Server URL の右隣とする。
 - Source Language、Target Language、Form は横並びで配置する。
 - Context Length、Max Tokens、Auto は翻訳設定の直下に配置する。
 - Context Length と Max Tokens の入力欄は横並びで配置し、上端を揃える。
@@ -355,7 +390,7 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 - Send ボタンは Output の直下に配置する。
 - PFML3 Prompt、Token Info、Request JSON、Response JSON、Status は翻訳欄とは別の確認用領域に配置する。
 - プロンプトや JSON は読み取り専用とする。
-- 画面幅が狭い場合は、設定欄や複数カラムの領域を縦並びにする。
+- 画面幅が狭い場合は、設定欄や複数カラムの領域を縦並びにする。Server URL、API Key、Model は、横並びにすると各欄が読みにくくなる幅では縦並びにする。
 
 ## 10. 制約・注意事項
 
@@ -366,11 +401,14 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 - 特定の用語に必ず指定した訳語を使わせたい場合は Glossary を使用する。
 - API サーバー側で CORS が許可されている必要がある。ブラウザーからローカル API に接続できない場合は、API サーバーの CORS 設定を確認する。
 - API URL やモデル名は利用環境に合わせて変更する。
+- PLaMo 3 Translate には API キーは不要である。標準の翻訳サーバーでも API キーは不要なため、API Key の初期値は空とする。
+- API キーを入力した場合のみ、`Authorization: Bearer {API Key}` ヘッダーを付与する。このヘッダーを付けるリクエストはブラウザーのプリフライト対象になるため、API キーを使うサーバーでは `Authorization` を許可する CORS 設定が必要になる。
 
 ## 11. 用語
 
 | 用語 | 説明 |
 |---|---|
+| API Key | OpenAI 互換 API へ任意で送る認証キー。PLaMo 3 Translate では不要 |
 | PFML3 | PLaMo 3 Translate で使用するプロンプト形式 |
 | Context | 翻訳対象の背景情報・文脈 |
 | Glossary | 原文と指定訳語の対応表 |
