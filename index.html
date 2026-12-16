@@ -335,7 +335,7 @@ account=アカウント"
         </div>
     </section>
 
-    <!-- input / output -->
+    <!-- input -->
     <section class="panel">
         <div class="field">
             <label for="input">input</label>
@@ -345,7 +345,18 @@ account=アカウント"
                 placeholder="Enter text to translate..."
             ></textarea>
         </div>
+    </section>
 
+    <!-- send -->
+    <section class="panel">
+        <div class="button-row">
+            <button id="sendButton">Send PFML3</button>
+            <span id="status" class="status">Ready</span>
+        </div>
+    </section>
+
+    <!-- output -->
+    <section class="panel">
         <div class="field">
             <label for="output">output</label>
             <textarea
@@ -353,11 +364,6 @@ account=アカウント"
                 class="large"
                 placeholder="Translation result..."
             ></textarea>
-        </div>
-
-        <div class="button-row">
-            <button id="sendButton">Send PFML3</button>
-            <span id="status" class="status">Ready</span>
         </div>
     </section>
 
