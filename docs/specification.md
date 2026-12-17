@@ -31,7 +31,7 @@ PFML3 Prompt Editor は、PLaMo 3 Translate 系モデルを llama.cpp の OpenAI
 | API URL | `http://127.0.0.1:8190/v1/completions` |
 | API Key | 空（未入力） |
 | Model | `plamo-3-translate` |
-| Temperature | `0` |
+| Temperature | `0`（画面から変更できる） |
 | Context Length | `2048 tokens` |
 | Max Tokens | Auto（入力プロンプトに応じて自動計算） |
 
@@ -83,7 +83,7 @@ PLaMo 3 Translate には API キーは不要である。この欄は、想定し
 言語選択肢には `auto` と各対応言語を用意する。`auto`
 は翻訳元言語の自動判定用であり、翻訳先言語には使用しない。
 
-### 4.3 Context Length / Max Tokens
+### 4.3 Context Length / Max Tokens / Temperature
 
 翻訳設定（Source Language、Target Language、Form）の直下に配置する。
 
@@ -91,6 +91,7 @@ PLaMo 3 Translate には API キーは不要である。この欄は、想定し
 |---|---:|---|
 | Context Length | `2048` | 入力プロンプトと生成する訳文のトークン予算の合計値。自動計算の基準として使用する |
 | Max Tokens | 自動計算 | API リクエストで指定する生成トークン数の上限 |
+| Temperature | `0` | API リクエストの `temperature`。0 以上の数値を指定する |
 | Auto | ON | Max Tokens の自動計算を有効にするチェックボックス |
 
 Context Length はエディター内のトークン予算計算にのみ使用する。
@@ -105,6 +106,9 @@ PLaMo 3 Translate では、入力全体と生成する訳文の合計が最大 `
 Max Tokens は生成する訳文の最大トークン数を指定する。
 Auto が有効な場合は、Context Length、推定入力トークン数、予約分から自動計算する。
 Auto を無効にした場合は Max Tokens を手動で指定できる。ただし、手動指定値も利用可能なトークン数を超えないように制限する。
+
+Temperature は生成時のゆらぎを指定する。初期値は `0` で、同じ入力に対して同じ訳文になりやすい。
+送信値は 0 以上の数値とする。空欄、数値として解釈できない値、0 未満の値ではリクエストを送信しない。
 
 ### 4.4 Context
 
@@ -344,8 +348,9 @@ PLaMo 3 Translate には API キーは不要である。API Key を空のまま 
 }
 ```
 
-`model`、`prompt`、`max_tokens` は画面の設定および生成結果から設定する。
-`temperature` は `0` とする。
+`model`、`prompt`、`temperature`、`max_tokens` は画面の設定および生成結果から設定する。
+`temperature` は Temperature 入力欄の値とする。初期値は `0` である。
+`stop` は画面から変更できず、常に `<|plamo:tag|>` と `<|plamo:bos|>` を送る。
 API キーが入力されていても、リクエスト JSON には API キーのフィールドを追加しない。認証が必要なサーバーへは `Authorization` ヘッダーで送る。
 
 ### 7.3 レスポンス処理
@@ -370,6 +375,7 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 - Auto の切り替え時に Max Tokens の入力可否を切り替える。
 - Auto が有効な間は Max Tokens を自動計算し、入力欄を無効化する。
 - Auto が無効な場合は Max Tokens を手動入力可能にする。
+- Temperature は Send 時のリクエスト JSON にそのまま入れる。空欄、数値でない値、0 未満の場合は API リクエストを送信しない。
 - Input などの変更時に PFML3 Prompt とトークン推定値を更新する。
 - Send ボタン押下時に最新の設定からプロンプトと Request JSON を生成する。
 - API Key が空の場合、Send 時に API キーをリクエストへ含めない。
@@ -383,8 +389,8 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 
 - Server URL、API Key、Model は横並びで配置する。API Key は Server URL の右隣とする。
 - Source Language、Target Language、Form は横並びで配置する。
-- Context Length、Max Tokens、Auto は翻訳設定の直下に配置する。
-- Context Length と Max Tokens の入力欄は横並びで配置し、上端を揃える。
+- Context Length、Max Tokens、Temperature、Auto は翻訳設定の直下に配置する。
+- Context Length、Max Tokens、Temperature の入力欄は横並びで配置し、上端を揃える。
 - Context と Glossary は横並びで配置する。
 - Input と Output は縦に並べる。
 - Send ボタンは Output の直下に配置する。
@@ -416,4 +422,5 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 | Output | 翻訳結果 |
 | Context Length | 入力と出力のトークン予算を計算するためにエディターで指定する値 |
 | Max Tokens | API リクエストで指定する生成トークン数の上限 |
+| Temperature | API リクエストの `temperature`。初期値は `0` |
 | TDR | GPU の応答停止を検出し、ドライバーの復旧を試みる Windows の仕組み。本ツールの仕様とは無関係 |
