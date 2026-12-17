@@ -34,7 +34,7 @@ PFML3 Prompt Editor は、PLaMo 3 Translate 系モデルを llama.cpp の OpenAI
 | Temperature | `0`（画面から変更できる） |
 | Stop | `<|plamo:tag|>` と `<|plamo:bos|>`（1行に1件） |
 | Token Budget | `2048 tokens` |
-| Mode | `Auto` |
+| Max Tokens Mode | `Auto` |
 | Max Tokens | Auto のとき、入力プロンプトに応じて自動計算 |
 
 PLaMo 3 Translate には API キーは不要である。標準の利用先である
@@ -85,7 +85,7 @@ PLaMo 3 Translate には API キーは不要である。この欄は、想定し
 言語選択肢には `auto` と各対応言語を用意する。`auto`
 は翻訳元言語の自動判定用であり、翻訳先言語には使用しない。
 
-### 4.3 Token Budget / Max Tokens / Mode / Temperature / Stop
+### 4.3 Token Budget / Max Tokens / Max Tokens Mode / Temperature / Stop
 
 翻訳設定（Source Language、Target Language、Form）の直下に配置する。
 
@@ -93,7 +93,7 @@ PLaMo 3 Translate には API キーは不要である。この欄は、想定し
 |---|---:|---|
 | Token Budget | `2048` | 入力プロンプトと生成する訳文のトークン予算の合計値。自動計算の基準として使用する |
 | Max Tokens | 自動計算 | API リクエストで指定する生成トークン数の上限 |
-| Mode | `Auto` | Max Tokens の決め方。`Auto`、`Fixed`、`Unspecified` から選択 |
+| Max Tokens Mode | `Auto` | Max Tokens の決め方。`Auto`、`Fixed`、`Unspecified` から選択 |
 | Temperature | `0` | API リクエストの `temperature`。0 以上の数値を指定する |
 | Stop | `<|plamo:tag|>` と `<|plamo:bos|>` | 生成を止める文字列。1行に1件 |
 
@@ -106,9 +106,9 @@ Token Budget の初期値 `2048` は、LLM Auto Translator の翻訳サーバー
 PLaMo 3 Translate では、入力全体と生成する訳文の合計が最大 `32,768 tokens` となる。
 この上限はモデル側の最大長であり、実際の利用上限は翻訳サーバーおよび実行環境の制限にも従う。
 
-Mode は Max Tokens の決め方を選ぶ。初期値は `Auto` である。
+Max Tokens Mode は Max Tokens の決め方を選ぶ。初期値は `Auto` である。
 
-| Mode | Max Tokens 欄 | リクエストの `max_tokens` |
+| Max Tokens Mode | Max Tokens 欄 | リクエストの `max_tokens` |
 |---|---|---|
 | `Auto` | 入力不可。Token Budget、推定入力トークン数、予約分から自動計算した値を表示する | その計算値 |
 | `Fixed` | 入力可能。1 以上の整数を指定する | 指定値。利用可能トークン数を超える場合は利用可能トークン数 |
@@ -295,19 +295,19 @@ Token Budget が有効な正の整数でない場合は、利用可能トーク�
 
 ### 6.3 Max Tokens の決め方
 
-Mode が `Auto` の場合：
+Max Tokens Mode が `Auto` の場合：
 
 ```javascript
 max_tokens = availableTokens
 ```
 
-Mode が `Fixed` の場合：
+Max Tokens Mode が `Fixed` の場合：
 
 ```javascript
 max_tokens = Math.min(requestedMaxTokens, availableTokens)
 ```
 
-Mode が `Unspecified` の場合：
+Max Tokens Mode が `Unspecified` の場合：
 
 ```javascript
 max_tokens = -1
@@ -370,7 +370,7 @@ PLaMo 3 Translate には API キーは不要である。API Key を空のまま 
 ```
 
 `model`、`prompt`、`temperature`、`max_tokens` は画面の設定および生成結果から設定する。
-`max_tokens` は Mode に従う。`Auto` は自動計算値、`Fixed` は指定値を利用可能トークン数以下にしたもの、`Unspecified` は `-1` である。
+`max_tokens` は Max Tokens Mode に従う。`Auto` は自動計算値、`Fixed` は指定値を利用可能トークン数以下にしたもの、`Unspecified` は `-1` である。
 `temperature` は Temperature 入力欄の値とする。初期値は `0` である。
 `stop` は Stop 入力欄の各行とする。初期値は `<|plamo:tag|>` と `<|plamo:bos|>` である。空行は送らない。有効な行がない場合は空の配列を送る。
 API キーが入力されていても、リクエスト JSON には API キーのフィールドを追加しない。認証が必要なサーバーへは `Authorization` ヘッダーで送る。
@@ -394,9 +394,9 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 - Context、Glossary、Input、言語設定、Form の変更をプロンプトに反映する。
 - Token Budget の変更時に利用可能トークン数と Max Tokens を再計算する。
 - Max Tokens の変更時にリクエスト用のトークン数と Token Info を更新する。
-- Mode が `Auto` の間は Max Tokens を自動計算し、入力欄を無効化する。
-- Mode が `Fixed` の間は Max Tokens を手入力できる。
-- Mode が `Unspecified` の間は Max Tokens を `-1` で固定し、入力欄を無効化する。
+- Max Tokens Mode が `Auto` の間は Max Tokens を自動計算し、入力欄を無効化する。
+- Max Tokens Mode が `Fixed` の間は Max Tokens を手入力できる。
+- Max Tokens Mode が `Unspecified` の間は Max Tokens を `-1` で固定し、入力欄を無効化する。
 - `Unspecified` から `Fixed` へ切り替えたとき、Max Tokens が 1 未満なら利用可能トークン数（1 未満のときは 1）を初期値にする。
 - Temperature は Send 時のリクエスト JSON にそのまま入れる。空欄、数値でない値、0 未満の場合は API リクエストを送信しない。
 - Stop は Send 時のリクエスト JSON に、空行を除いた各行の配列として入れる。有効な行がない場合は空の配列を送る。
@@ -404,7 +404,7 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 - Send ボタン押下時に最新の設定からプロンプトと Request JSON を生成する。
 - API Key が空の場合、Send 時に API キーをリクエストへ含めない。
 - API Key が入力されている場合、Send 時に `Authorization: Bearer {API Key}` ヘッダーを付けて送信する。
-- Mode が `Auto` または `Fixed` で、利用可能トークン数が不足する場合は API リクエストを送信しない。
+- Max Tokens Mode が `Auto` または `Fixed` で、利用可能トークン数が不足する場合は API リクエストを送信しない。
 - API リクエスト中は送信中であることが分かるように Status を更新する。
 - 正常終了時は Response JSON、Output、Token Info を更新する。
 - 通信エラーまたは API エラー時は Status にエラー内容を表示する。
@@ -413,9 +413,9 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 
 - Server URL、API Key、Model は横並びで配置する。API Key は Server URL の右隣とする。
 - Source Language、Target Language、Form は横並びで配置する。
-- Token Budget、Max Tokens、Mode、Temperature は翻訳設定の直下に、この順で横並びに配置する。
-- Mode は Max Tokens の決め方を選ぶため、Temperature の左に置く。
-- Token Budget、Max Tokens、Mode、Temperature の入力欄は上端を揃える。
+- Token Budget、Max Tokens、Max Tokens Mode、Temperature は翻訳設定の直下に、この順で横並びに配置する。
+- Max Tokens Mode は Max Tokens の決め方を選ぶため、Temperature の左に置く。
+- Token Budget、Max Tokens、Max Tokens Mode、Temperature の入力欄は上端を揃える。
 - Stop は Token Budget の説明の下に、幅いっぱいで配置する。1行に1件の停止文字列を書く。
 - Context と Glossary は横並びで配置する。
 - Input と Output は縦に並べる。

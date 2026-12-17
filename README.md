@@ -108,7 +108,7 @@ Inputに翻訳元の文章を入力し、Outputに翻訳結果を表示します
 
 生成する訳文の最大トークン数を指定します。
 
-Mode で決め方を選びます。`Auto` では Token Budget から推定入力トークン数と予約分を差し引いた値を自動設定し、入力欄は変更できません。`Fixed` では Max Tokens を手入力できます。ただし、入力と出力の合計が Token Budget を超えないよう、リクエスト時には利用可能な範囲に制限されます。`Unspecified` では `-1` を送り、入力欄は変更できません。`-1` は llama.cpp で生成数を指定しない値です。
+Max Tokens Mode で決め方を選びます。`Auto` では Token Budget から推定入力トークン数と予約分を差し引いた値を自動設定し、入力欄は変更できません。`Fixed` では Max Tokens を手入力できます。ただし、入力と出力の合計が Token Budget を超えないよう、リクエスト時には利用可能な範囲に制限されます。`Unspecified` では `-1` を送り、入力欄は変更できません。`-1` は llama.cpp で生成数を指定しない値です。
 
 トークン数は文字数に基づく概算のため、実際のトークナイザーによる計測値とは異なる場合があります。
 
@@ -120,7 +120,7 @@ Mode で決め方を選びます。`Auto` では Token Budget から推定入力
 | Model | `plamo-3-translate` |
 | Temperature | `0` |
 | Token Budget | `2048 tokens`（LLM Auto Translatorの翻訳サーバー側の制限に合わせた初期値） |
-| Mode | `Auto` |
+| Max Tokens Mode | `Auto` |
 | Max Tokens | `Auto` のとき、Token Budget と推定入力トークン数から自動計算 |
 
 API URLとモデル名は変更できます。
