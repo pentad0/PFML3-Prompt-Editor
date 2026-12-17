@@ -84,7 +84,7 @@ PLaMo 3 Translate には API キーは不要である。この欄は、想定し
 言語選択肢には `auto` と各対応言語を用意する。`auto`
 は翻訳元言語の自動判定用であり、翻訳先言語には使用しない。
 
-### 4.3 Token Budget / Max Tokens / Temperature / Stop
+### 4.3 Token Budget / Max Tokens / Auto / Temperature / Stop
 
 翻訳設定（Source Language、Target Language、Form）の直下に配置する。
 
@@ -92,9 +92,9 @@ PLaMo 3 Translate には API キーは不要である。この欄は、想定し
 |---|---:|---|
 | Token Budget | `2048` | 入力プロンプトと生成する訳文のトークン予算の合計値。自動計算の基準として使用する |
 | Max Tokens | 自動計算 | API リクエストで指定する生成トークン数の上限 |
+| Auto | ON | Max Tokens の自動計算を有効にするチェックボックス |
 | Temperature | `0` | API リクエストの `temperature`。0 以上の数値を指定する |
 | Stop | `<|plamo:tag|>` と `<|plamo:bos|>` | 生成を止める文字列。1行に1件 |
-| Auto | ON | Max Tokens の自動計算を有効にするチェックボックス |
 
 Token Budget は、このエディターで max_tokens を計算するためだけに使う。
 この値を変更しても、翻訳サーバーやモデルのコンテキスト長設定は変更されない。
@@ -395,8 +395,9 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 
 - Server URL、API Key、Model は横並びで配置する。API Key は Server URL の右隣とする。
 - Source Language、Target Language、Form は横並びで配置する。
-- Token Budget、Max Tokens、Temperature、Auto は翻訳設定の直下に配置する。
-- Token Budget、Max Tokens、Temperature の入力欄は横並びで配置し、上端を揃える。
+- Token Budget、Max Tokens、Auto、Temperature は翻訳設定の直下に、この順で横並びに配置する。
+- Auto は Max Tokens の計算に使うため、Temperature の左に置く。
+- Token Budget、Max Tokens、Temperature の入力欄は上端を揃える。Auto のチェックボックスもこれらの入力欄と上端を揃える。
 - Stop は Token Budget の説明の下に、幅いっぱいで配置する。1行に1件の停止文字列を書く。
 - Context と Glossary は横並びで配置する。
 - Input と Output は縦に並べる。
