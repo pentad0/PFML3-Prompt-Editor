@@ -96,7 +96,7 @@ Kingdom of Light=光の王国
 
 Inputに翻訳元の文章を入力し、Outputに翻訳結果を表示します。
 
-### Context Length
+### Token Budget
 
 入力プロンプトと生成する訳文に使用できるトークン数の上限を指定します。
 
@@ -108,7 +108,7 @@ Inputに翻訳元の文章を入力し、Outputに翻訳結果を表示します
 
 生成する訳文の最大トークン数を指定します。
 
-`Auto` が有効な場合、Context Lengthから推定入力トークン数と予約分を差し引いた値を自動設定します。`Auto` を無効にすると、Max Tokensを手動で指定できます。ただし、入力と出力の合計がContext Lengthを超えないよう、リクエスト時には利用可能な範囲に制限されます。
+`Auto` が有効な場合、Token Budgetから推定入力トークン数と予約分を差し引いた値を自動設定します。`Auto` を無効にすると、Max Tokensを手動で指定できます。ただし、入力と出力の合計がToken Budgetを超えないよう、リクエスト時には利用可能な範囲に制限されます。
 
 トークン数は文字数に基づく概算のため、実際のトークナイザーによる計測値とは異なる場合があります。
 
@@ -119,8 +119,8 @@ Inputに翻訳元の文章を入力し、Outputに翻訳結果を表示します
 | API URL | `http://127.0.0.1:8190/v1/completions` |
 | Model | `plamo-3-translate` |
 | Temperature | `0` |
-| Context Length | `2048 tokens`（LLM Auto Translatorの翻訳サーバー側の制限に合わせた初期値） |
-| Max Tokens | Auto（Context Lengthと推定入力トークン数から自動計算） |
+| Token Budget | `2048 tokens`（LLM Auto Translatorの翻訳サーバー側の制限に合わせた初期値） |
+| Max Tokens | Auto（Token Budgetと推定入力トークン数から自動計算） |
 
 API URLとモデル名は変更できます。
 

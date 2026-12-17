@@ -270,7 +270,7 @@ button:disabled {
 
         <div class="token-settings">
             <div class="field">
-                <label for="contextLength">Context Length</label>
+                <label for="contextLength">Token Budget</label>
                 <input
                     id="contextLength"
                     type="number"
@@ -317,7 +317,7 @@ button:disabled {
             </div>
         </div>
         <div class="hint">
-            Context Length is used for token budget calculation only.
+            Used only to calculate max_tokens in this editor. It does not change the server limit.
         </div>
         <div class="field stop-field">
             <label for="stop">Stop</label>
@@ -727,7 +727,7 @@ async function sendPFML3() {
     const requestData = createRequest();
 
     if (requestData.max_tokens < 1) {
-        setStatus("Error: Prompt exceeds the available context length", "error");
+        setStatus("Error: Prompt exceeds the token budget", "error");
         return;
     }
 

@@ -33,16 +33,16 @@ PFML3 Prompt Editor は、PLaMo 3 Translate 系モデルを llama.cpp の OpenAI
 | Model | `plamo-3-translate` |
 | Temperature | `0`（画面から変更できる） |
 | Stop | `<|plamo:tag|>` と `<|plamo:bos|>`（1行に1件） |
-| Context Length | `2048 tokens` |
+| Token Budget | `2048 tokens` |
 | Max Tokens | Auto（入力プロンプトに応じて自動計算） |
 
 PLaMo 3 Translate には API キーは不要である。標準の利用先である
 LLM Auto Translator の翻訳サーバーでも API キーは不要である。
 API Key 欄は、不要であることを示すために初期値を空にして表示する。
 
-Context Length の初期値 `2048` は、標準の利用先である
+Token Budget の初期値 `2048` は、標準の利用先である
 [LLM Auto Translator](https://gitlab.com/translate1674315/llm-auto-translator)
-の翻訳サーバー側の制限に合わせた値である。Context Length をエディター上で変更しても、
+の翻訳サーバー側の制限に合わせた値である。Token Budget をエディター上で変更しても、
 翻訳サーバー自体の設定や上限は変更されない。
 
 PLaMo 3 Translate の最大長は、入力と出力の合計で `32,768 tokens` である。
@@ -84,29 +84,29 @@ PLaMo 3 Translate には API キーは不要である。この欄は、想定し
 言語選択肢には `auto` と各対応言語を用意する。`auto`
 は翻訳元言語の自動判定用であり、翻訳先言語には使用しない。
 
-### 4.3 Context Length / Max Tokens / Temperature / Stop
+### 4.3 Token Budget / Max Tokens / Temperature / Stop
 
 翻訳設定（Source Language、Target Language、Form）の直下に配置する。
 
 | 項目 | 初期値 | 内容 |
 |---|---:|---|
-| Context Length | `2048` | 入力プロンプトと生成する訳文のトークン予算の合計値。自動計算の基準として使用する |
+| Token Budget | `2048` | 入力プロンプトと生成する訳文のトークン予算の合計値。自動計算の基準として使用する |
 | Max Tokens | 自動計算 | API リクエストで指定する生成トークン数の上限 |
 | Temperature | `0` | API リクエストの `temperature`。0 以上の数値を指定する |
 | Stop | `<|plamo:tag|>` と `<|plamo:bos|>` | 生成を止める文字列。1行に1件 |
 | Auto | ON | Max Tokens の自動計算を有効にするチェックボックス |
 
-Context Length はエディター内のトークン予算計算にのみ使用する。
+Token Budget は、このエディターで max_tokens を計算するためだけに使う。
 この値を変更しても、翻訳サーバーやモデルのコンテキスト長設定は変更されない。
 
-Context Length の初期値 `2048` は、LLM Auto Translator の翻訳サーバー側の制限に合わせた値である。
+Token Budget の初期値 `2048` は、LLM Auto Translator の翻訳サーバー側の制限に合わせた値である。
 利用するサーバーやモデルの設定に合わせて変更できるが、サーバー側の上限を超えて利用できるようになるわけではない。
 
 PLaMo 3 Translate では、入力全体と生成する訳文の合計が最大 `32,768 tokens` となる。
 この上限はモデル側の最大長であり、実際の利用上限は翻訳サーバーおよび実行環境の制限にも従う。
 
 Max Tokens は生成する訳文の最大トークン数を指定する。
-Auto が有効な場合は、Context Length、推定入力トークン数、予約分から自動計算する。
+Auto が有効な場合は、Token Budget、推定入力トークン数、予約分から自動計算する。
 Auto を無効にした場合は Max Tokens を手動で指定できる。ただし、手動指定値も利用可能なトークン数を超えないように制限する。
 
 Temperature は生成時のゆらぎを指定する。初期値は `0` で、同じ入力に対して同じ訳文になりやすい。
@@ -174,7 +174,7 @@ Context、Glossary、Input、翻訳設定から組み立てた PFML3 プロン�
 
 ### 4.10 Token Info
 
-プロンプトの推定トークン数、Context Length から推定入力トークン数と予約分を差し引いた利用可能トークン数、
+プロンプトの推定トークン数、Token Budget から推定入力トークン数と予約分を差し引いた利用可能トークン数、
 および API リクエストに設定する `max_tokens` を表示する。
 
 表示形式：
@@ -275,13 +275,13 @@ estimatedTokens = Math.ceil(prompt.length * 0.8)
 
 ### 6.2 利用可能トークン数
 
-Context Length から推定入力トークン数と予約分 `128` tokens を差し引く。
+Token Budget から推定入力トークン数と予約分 `128` tokens を差し引く。
 
 ```javascript
-availableTokens = contextLength - estimatedTokens - 128
+availableTokens = tokenBudget - estimatedTokens - 128
 ```
 
-Context Length が有効な正の整数でない場合は、利用可能トークン数を `0` として扱う。
+Token Budget が有効な正の整数でない場合は、利用可能トークン数を `0` として扱う。
 
 ### 6.3 Max Tokens の自動計算・手動指定
 
@@ -306,7 +306,7 @@ max_tokens = Math.min(requestedMaxTokens, availableTokens)
 手動指定時も、利用可能トークン数を超える値はリクエストに設定しない。
 
 利用可能トークン数が `1` 未満の場合、Send を押しても API リクエストを送信せず、
-Status にコンテキスト長超過のエラーを表示する。
+Status に Token Budget を超えたエラーを表示する。
 
 ### 6.4 モデルおよび実行環境の上限
 
@@ -315,8 +315,8 @@ PLaMo 3 Translate の最大長は、入力全体と生成する訳文の合計�
 32,768 tokens および実行環境の上限に収まる必要がある。
 
 この `32,768 tokens` は PLaMo 3 Translate のモデル側の最大長であり、
-Context Length の初期値 `2048`（LLM Auto Translator の翻訳サーバー側の制限に合わせた値）とは別の制限である。
-Context Length を変更しても、翻訳サーバーや実行環境の制限は変更されない。
+Token Budget の初期値 `2048`（LLM Auto Translator の翻訳サーバー側の制限に合わせた値）とは別の制限である。
+Token Budget を変更しても、翻訳サーバーや実行環境の制限は変更されない。
 
 ## 7. API 通信仕様
 
@@ -375,7 +375,7 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 ## 8. 操作・画面更新仕様
 
 - Context、Glossary、Input、言語設定、Form の変更をプロンプトに反映する。
-- Context Length の変更時に利用可能トークン数と Max Tokens を再計算する。
+- Token Budget の変更時に利用可能トークン数と Max Tokens を再計算する。
 - Max Tokens の変更時にリクエスト用のトークン数と Token Info を更新する。
 - Auto の切り替え時に Max Tokens の入力可否を切り替える。
 - Auto が有効な間は Max Tokens を自動計算し、入力欄を無効化する。
@@ -395,9 +395,9 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 
 - Server URL、API Key、Model は横並びで配置する。API Key は Server URL の右隣とする。
 - Source Language、Target Language、Form は横並びで配置する。
-- Context Length、Max Tokens、Temperature、Auto は翻訳設定の直下に配置する。
-- Context Length、Max Tokens、Temperature の入力欄は横並びで配置し、上端を揃える。
-- Stop は Context Length の説明の下に、幅いっぱいで配置する。1行に1件の停止文字列を書く。
+- Token Budget、Max Tokens、Temperature、Auto は翻訳設定の直下に配置する。
+- Token Budget、Max Tokens、Temperature の入力欄は横並びで配置し、上端を揃える。
+- Stop は Token Budget の説明の下に、幅いっぱいで配置する。1行に1件の停止文字列を書く。
 - Context と Glossary は横並びで配置する。
 - Input と Output は縦に並べる。
 - Send ボタンは Output の直下に配置する。
@@ -409,7 +409,7 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 
 - トークン数の推定は文字数に基づく概算であり、モデルの tokenizer による正確な値ではない。
 - PLaMo 3 Translate の最大長は入力と出力の合計で `32,768 tokens`。会話履歴を使用する場合は履歴も入力トークン数に含まれる。
-- 実際に利用できるコンテキスト長は、翻訳サーバーや実行環境の制限にも従う。Context Length の変更はサーバー側の設定変更ではない。
+- 実際に利用できるコンテキスト長は、翻訳サーバーや実行環境の制限にも従う。Token Budget の変更はサーバー側の設定変更ではない。
 - Context は翻訳時の背景情報として利用するものであり、任意の翻訳結果を強制する機能ではない。意味の曖昧さや作品設定の補足に適している。
 - 特定の用語に必ず指定した訳語を使わせたい場合は Glossary を使用する。
 - API サーバー側で CORS が許可されている必要がある。ブラウザーからローカル API に接続できない場合は、API サーバーの CORS 設定を確認する。
@@ -427,7 +427,7 @@ Token Info には、レスポンスに `usage` 情報が含まれる場合に実
 | Glossary | 原文と指定訳語の対応表 |
 | Input | 翻訳元の文章 |
 | Output | 翻訳結果 |
-| Context Length | 入力と出力のトークン予算を計算するためにエディターで指定する値 |
+| Token Budget | 入力と出力のトークン予算を計算するためにエディターで指定する値 |
 | Max Tokens | API リクエストで指定する生成トークン数の上限 |
 | Temperature | API リクエストの `temperature`。初期値は `0` |
 | Stop | 生成を止める文字列。初期値は `<|plamo:tag|>` と `<|plamo:bos|>` |
