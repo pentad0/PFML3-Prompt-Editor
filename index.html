@@ -89,6 +89,10 @@ textarea {
 textarea.medium {
     min-height: 110px;
 }
+textarea.stop {
+    height: 72px;
+    min-height: 72px;
+}
 textarea.large {
     height: 300px;
     min-height: 180px;
@@ -165,6 +169,9 @@ button:disabled {
 }
 .token-auto-field {
     padding-top: 27px;
+}
+.stop-field {
+    margin-top: 16px;
 }
 .checkbox-label {
     display: flex;
@@ -312,6 +319,18 @@ button:disabled {
         <div class="hint">
             Context Length is used for token budget calculation only.
         </div>
+        <div class="field stop-field">
+            <label for="stop">Stop</label>
+            <textarea
+                id="stop"
+                class="stop"
+                spellcheck="false"
+            ><|plamo:tag|>
+<|plamo:bos|></textarea>
+            <div class="hint">
+                One stop string per line. Generation stops when the model outputs one of these.
+            </div>
+        </div>
     </section>
 
     <!-- context / glossary -->
@@ -452,6 +471,7 @@ const elements = {
     contextLength: document.getElementById("contextLength"),
     maxTokens: document.getElementById("maxTokens"),
     temperature: document.getElementById("temperature"),
+    stop: document.getElementById("stop"),
     autoMaxTokens: document.getElementById("autoMaxTokens"),
     tokenInfo: document.getElementById("tokenInfo"),
     requestJson: document.getElementById("requestJson"),
@@ -488,6 +508,21 @@ function getTemperature() {
     }
 
     return value;
+}
+
+function getStopSequences() {
+    const lines = elements.stop.value.split(/\r?\n/);
+    const sequences = [];
+
+    lines.forEach(function (line) {
+        const trimmed = line.trim();
+
+        if (trimmed === "") return;
+
+        sequences.push(trimmed);
+    });
+
+    return sequences;
 }
 
 function getMaxTokens(estimatedTokens) {
@@ -645,10 +680,7 @@ function createRequest() {
         prompt: prompt,
         temperature: getTemperature(),
         max_tokens: maxTokens,
-        stop: [
-            "<|plamo:tag|>",
-            "<|plamo:bos|>"
-        ]
+        stop: getStopSequences()
     };
 }
 
