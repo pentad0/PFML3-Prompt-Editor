@@ -156,7 +156,7 @@ button:disabled {
 }
 .token-settings {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 0.8fr) auto;
     gap: 16px;
     align-items: start;
 }
@@ -181,6 +181,9 @@ button:disabled {
     .settings-grid {
         grid-template-columns: 1fr;
         margin-bottom: 16px;
+    }
+    .token-settings {
+        grid-template-columns: 1fr 1fr;
     }
 }
 @media (max-width: 700px) {
@@ -281,6 +284,17 @@ button:disabled {
                     min="1"
                     step="1"
                     value="1"
+                >
+            </div>
+
+            <div class="field">
+                <label for="temperature">Temperature</label>
+                <input
+                    id="temperature"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value="0"
                 >
             </div>
 
@@ -437,6 +451,7 @@ const elements = {
     prompt: document.getElementById("prompt"),
     contextLength: document.getElementById("contextLength"),
     maxTokens: document.getElementById("maxTokens"),
+    temperature: document.getElementById("temperature"),
     autoMaxTokens: document.getElementById("autoMaxTokens"),
     tokenInfo: document.getElementById("tokenInfo"),
     requestJson: document.getElementById("requestJson"),
@@ -457,6 +472,22 @@ function getContextLength() {
 
 function getAvailableTokens(estimatedTokens) {
     return getContextLength() - estimatedTokens - 128;
+}
+
+function getTemperature() {
+    const raw = elements.temperature.value.trim();
+
+    if (raw === "") {
+        return null;
+    }
+
+    const value = Number(raw);
+
+    if (!Number.isFinite(value) || value < 0) {
+        return null;
+    }
+
+    return value;
 }
 
 function getMaxTokens(estimatedTokens) {
@@ -612,7 +643,7 @@ function createRequest() {
     return {
         model: elements.model.value.trim(),
         prompt: prompt,
-        temperature: 0,
+        temperature: getTemperature(),
         max_tokens: maxTokens,
         stop: [
             "<|plamo:tag|>",
@@ -653,6 +684,11 @@ async function sendPFML3() {
 
     if (!elements.input.value.trim()) {
         setStatus("Error: Input is empty", "error");
+        return;
+    }
+
+    if (getTemperature() === null) {
+        setStatus("Error: Temperature must be 0 or greater", "error");
         return;
     }
 
