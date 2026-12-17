@@ -160,29 +160,15 @@ button:disabled {
 }
 .token-settings {
     display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) auto minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.8fr) minmax(0, 0.75fr) minmax(0, 0.8fr);
     gap: 16px;
     align-items: start;
 }
 .token-settings .field {
     margin: 0;
 }
-.token-auto-field {
-    padding-top: 27px;
-}
 .stop-field {
     margin-top: 16px;
-}
-.checkbox-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-    margin: 0;
-}
-.checkbox-label input {
-    width: auto;
-    margin: 0;
 }
 @media (max-width: 1000px) {
     .settings-grid {
@@ -202,9 +188,6 @@ button:disabled {
     .input-output-grid,
     .token-settings {
         grid-template-columns: 1fr;
-    }
-    .token-auto-field {
-        padding-top: 0;
     }
 }
 </style>
@@ -288,21 +271,18 @@ button:disabled {
                 <input
                     id="maxTokens"
                     type="number"
-                    min="1"
                     step="1"
                     value="1"
                 >
             </div>
 
-            <div class="token-auto-field">
-                <label class="checkbox-label" for="autoMaxTokens">
-                    <input
-                        id="autoMaxTokens"
-                        type="checkbox"
-                        checked
-                    >
-                    Auto
-                </label>
+            <div class="field">
+                <label for="maxTokensMode">Mode</label>
+                <select id="maxTokensMode">
+                    <option value="auto" selected>Auto</option>
+                    <option value="fixed">Fixed</option>
+                    <option value="unspecified">Unspecified</option>
+                </select>
             </div>
 
             <div class="field">
@@ -472,7 +452,7 @@ const elements = {
     maxTokens: document.getElementById("maxTokens"),
     temperature: document.getElementById("temperature"),
     stop: document.getElementById("stop"),
-    autoMaxTokens: document.getElementById("autoMaxTokens"),
+    maxTokensMode: document.getElementById("maxTokensMode"),
     tokenInfo: document.getElementById("tokenInfo"),
     requestJson: document.getElementById("requestJson"),
     responseJson: document.getElementById("responseJson"),
@@ -525,14 +505,22 @@ function getStopSequences() {
     return sequences;
 }
 
+function getMaxTokensMode() {
+    return elements.maxTokensMode.value;
+}
+
 function getMaxTokens(estimatedTokens) {
+    if (getMaxTokensMode() === "unspecified") {
+        return -1;
+    }
+
     const available = getAvailableTokens(estimatedTokens);
 
     if (available < 1) {
         return 0;
     }
 
-    if (elements.autoMaxTokens.checked) {
+    if (getMaxTokensMode() === "auto") {
         return available;
     }
 
@@ -658,8 +646,16 @@ function updatePrompt() {
     const estimatedTokens = Math.ceil(prompt.length * 0.8);
     const availableTokens = getAvailableTokens(estimatedTokens);
 
-    if (elements.autoMaxTokens.checked) {
+    const maxTokensMode = getMaxTokensMode();
+
+    if (maxTokensMode === "auto") {
         elements.maxTokens.value = Math.max(0, availableTokens);
+        elements.maxTokens.disabled = true;
+    } else if (maxTokensMode === "unspecified") {
+        elements.maxTokens.value = -1;
+        elements.maxTokens.disabled = true;
+    } else {
+        elements.maxTokens.disabled = false;
     }
 
     const maxTokens = getMaxTokens(estimatedTokens);
@@ -726,7 +722,16 @@ async function sendPFML3() {
 
     const requestData = createRequest();
 
-    if (requestData.max_tokens < 1) {
+    if (getMaxTokensMode() === "fixed") {
+        const requested = Number.parseInt(elements.maxTokens.value, 10);
+
+        if (!Number.isFinite(requested) || requested < 1) {
+            setStatus("Error: Max Tokens must be 1 or greater", "error");
+            return;
+        }
+    }
+
+    if (getMaxTokensMode() !== "unspecified" && requestData.max_tokens < 1) {
         setStatus("Error: Prompt exceeds the token budget", "error");
         return;
     }
@@ -822,10 +827,17 @@ function initialize() {
         element.addEventListener("change", updatePrompt);
     });
 
-    elements.maxTokens.disabled = elements.autoMaxTokens.checked;
+    elements.maxTokensMode.addEventListener("change", function () {
+        if (getMaxTokensMode() === "fixed") {
+            const requested = Number.parseInt(elements.maxTokens.value, 10);
 
-    elements.autoMaxTokens.addEventListener("change", function () {
-        elements.maxTokens.disabled = elements.autoMaxTokens.checked;
+            if (!Number.isFinite(requested) || requested < 1) {
+                const estimatedTokens = Math.ceil(generatePFML3().length * 0.8);
+                const available = getAvailableTokens(estimatedTokens);
+                elements.maxTokens.value = Math.max(1, available);
+            }
+        }
+
         updatePrompt();
     });
 
